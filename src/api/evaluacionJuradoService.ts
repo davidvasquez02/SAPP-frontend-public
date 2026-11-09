@@ -20,11 +20,17 @@ export const getSesionEvaluador = async (token: string) =>
 export const aceptarInvitacion = async (token: string) =>
   (await httpPost<ApiResponse<SesionEvaluadorDto>>(route(token, '/aceptar'), undefined, { auth: false })).data
 
-export const declinarInvitacion = async (token: string, motivo?: string) =>
+export interface DeclinarInvitacionPayload {
+  motivo?: string
+  nombreSugerido?: string
+  correoSugerido?: string
+}
+
+export const declinarInvitacion = async (token: string, payload: DeclinarInvitacionPayload = {}) =>
   (
     await httpPost<ApiResponse<SesionEvaluadorDto>>(
       route(token, '/declinar'),
-      motivo ? { motivo } : {},
+      payload,
       { auth: false },
     )
   ).data

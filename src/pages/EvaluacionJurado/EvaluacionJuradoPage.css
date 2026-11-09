@@ -32,7 +32,9 @@
 .evaluation-decline, .evaluation-form { display: grid; gap: 1rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e4e9e1; }
 .evaluation-decline label, .evaluation-form label { display: grid; gap: .45rem; font-weight: 700; }
 .evaluation-decline label span, .evaluation-form label span { color: #71806d; font-size: .85rem; font-weight: 500; }
-.evaluation-decline textarea, .evaluation-form textarea, .evaluation-form select, .evaluation-form input { width: 100%; background: #fbfcfa; }
+.evaluation-decline textarea, .evaluation-decline input, .evaluation-form textarea, .evaluation-form select, .evaluation-form input { width: 100%; background: #fbfcfa; }
+.evaluation-decline__suggest-heading { margin: .25rem 0 -.5rem; font-weight: 700; }
+.evaluation-decline__suggest-heading span { color: #71806d; font-size: .85rem; font-weight: 500; }
 .evaluation-concepts { display: grid; gap: .7rem; margin: 0; padding: 0; border: 0; }
 .evaluation-concepts legend { margin-bottom: .45rem; font-weight: 700; }
 .evaluation-concept { display: flex !important; grid-template-columns: none !important; align-items: flex-start; gap: .8rem !important; padding: 1rem; border: 1px solid #dce4d8; border-radius: 10px; background: #fbfcfa; cursor: pointer; }

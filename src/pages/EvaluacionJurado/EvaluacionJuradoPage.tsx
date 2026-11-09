@@ -75,7 +75,10 @@ const copy = {
     procedureType: 'Tipo de trámite', deadline: 'Fecha límite', notReported: 'No informado', summary: 'Resumen', confirmParticipation: 'Confirma tu participación',
     responseHelp: 'Tu respuesta permitirá continuar oportunamente con el proceso.', acceptJury: 'Acepto ser jurado',
     cannotParticipate: 'No puedo participar', reason: 'Motivo', optional: 'opcional',
-    reasonPlaceholder: 'Puedes contarnos brevemente el motivo.', confirmParticipate: 'Confirmar que participaré',
+    reasonPlaceholder: 'Puedes contarnos brevemente el motivo.',
+    suggestReplacement: '¿Recomiendas a alguien para reemplazarte?', suggestedName: 'Nombre sugerido',
+    suggestedEmail: 'Correo sugerido', suggestedNamePlaceholder: 'Nombre completo',
+    suggestedEmailPlaceholder: 'correo@ejemplo.com', confirmParticipate: 'Confirmar que participaré',
     confirmNotParticipate: 'Confirmar que no participaré', cancel: 'Cancelar', pendingEvaluation: 'Evaluación pendiente',
     download: 'Descargar documento', downloadRubric: 'Descargar rúbrica de evaluación', downloadRubricFailed: 'No fue posible descargar la rúbrica de evaluación.',
     rubricLabel: 'Rúbrica diligenciada', rubricHelp: 'Sube la rúbrica de evaluación en PDF, ya diligenciada.',
@@ -103,7 +106,10 @@ const copy = {
     procedureType: 'Procedure type', deadline: 'Deadline', notReported: 'Not provided', summary: 'Abstract', confirmParticipation: 'Confirm your participation',
     responseHelp: 'Your response will allow the process to continue in a timely manner.', acceptJury: 'I accept the invitation',
     cannotParticipate: 'I cannot participate', reason: 'Reason', optional: 'optional',
-    reasonPlaceholder: 'You may briefly explain the reason.', confirmParticipate: 'Confirm my participation',
+    reasonPlaceholder: 'You may briefly explain the reason.',
+    suggestReplacement: 'Do you recommend someone to replace you?', suggestedName: 'Suggested name',
+    suggestedEmail: 'Suggested email', suggestedNamePlaceholder: 'Full name',
+    suggestedEmailPlaceholder: 'email@example.com', confirmParticipate: 'Confirm my participation',
     confirmNotParticipate: 'Confirm that I cannot participate', cancel: 'Cancel', pendingEvaluation: 'Pending evaluation',
     download: 'Download document', downloadRubric: 'Download evaluation rubric', downloadRubricFailed: 'The evaluation rubric could not be downloaded.',
     rubricLabel: 'Completed rubric', rubricHelp: 'Upload the evaluation rubric as a PDF, already filled in.',
@@ -166,6 +172,8 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
     requestedAction === 'declinar' ? 'declinar' : null,
   )
   const [motivo, setMotivo] = useState('')
+  const [nombreSugerido, setNombreSugerido] = useState('')
+  const [correoSugerido, setCorreoSugerido] = useState('')
   const [selectedMoment, setSelectedMoment] = useState('')
   const [selection, setSelection] = useState('')
   const [nota, setNota] = useState('')
@@ -205,6 +213,12 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
     return () => { active = false }
   }, [requestedAction, token])
 
+  const declinarPayload = () => ({
+    motivo: motivo.trim() || undefined,
+    nombreSugerido: nombreSugerido.trim() || undefined,
+    correoSugerido: correoSugerido.trim() || undefined,
+  })
+
   const submitInvitationResponse = (event: FormEvent) => {
     event.preventDefault()
     if (invitationResponse === 'aceptar') {
@@ -212,7 +226,7 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
       return
     }
     if (invitationResponse === 'declinar') {
-      void run(() => declinarInvitacion(token, motivo.trim() || undefined), t.declined)
+      void run(() => declinarInvitacion(token, declinarPayload()), t.declined)
     }
   }
 
@@ -317,10 +331,21 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
         <button type="button" className={usesConfirmableInvitationResponse ? `evaluation-button evaluation-button--choice${invitationResponse === 'declinar' ? ' evaluation-button--choice-selected evaluation-button--choice-danger' : ''}` : 'evaluation-button evaluation-button--secondary'} aria-pressed={usesConfirmableInvitationResponse ? invitationResponse === 'declinar' : undefined} disabled={working} onClick={() => usesConfirmableInvitationResponse ? setInvitationResponse('declinar') : setDeclining(true)}>{t.cannotParticipate}</button>
       </div>
         {usesConfirmableInvitationResponse && <form className="evaluation-decline" onSubmit={submitInvitationResponse}>
-          {invitationResponse === 'declinar' && <label>{t.reason} <span>({t.optional})</span><textarea rows={3} value={motivo} onChange={(event) => setMotivo(event.target.value)} placeholder={t.reasonPlaceholder} /></label>}
+          {invitationResponse === 'declinar' && <>
+            <label>{t.reason} <span>({t.optional})</span><textarea rows={3} value={motivo} onChange={(event) => setMotivo(event.target.value)} placeholder={t.reasonPlaceholder} /></label>
+            <p className="evaluation-decline__suggest-heading">{t.suggestReplacement} <span>({t.optional})</span></p>
+            <label>{t.suggestedName}<input value={nombreSugerido} onChange={(event) => setNombreSugerido(event.target.value)} placeholder={t.suggestedNamePlaceholder} /></label>
+            <label>{t.suggestedEmail}<input type="email" value={correoSugerido} onChange={(event) => setCorreoSugerido(event.target.value)} placeholder={t.suggestedEmailPlaceholder} /></label>
+          </>}
           <div><button className={invitationResponse === 'declinar' ? 'evaluation-button evaluation-button--danger' : 'evaluation-button evaluation-button--primary'} disabled={working || !invitationResponse}>{invitationResponse === 'aceptar' ? t.confirmParticipate : t.confirmNotParticipate}</button></div>
         </form>}
-        {!usesConfirmableInvitationResponse && declining && <form className="evaluation-decline" onSubmit={(event) => { event.preventDefault(); void run(() => declinarInvitacion(token, motivo.trim() || undefined), t.declined) }}><label>{t.reason} <span>({t.optional})</span><textarea rows={3} value={motivo} onChange={(event) => setMotivo(event.target.value)} placeholder={t.reasonPlaceholder} /></label><div><button className="evaluation-button evaluation-button--danger" disabled={working}>{t.confirmNotParticipate}</button><button type="button" className="evaluation-link" onClick={() => setDeclining(false)}>{t.cancel}</button></div></form>}
+        {!usesConfirmableInvitationResponse && declining && <form className="evaluation-decline" onSubmit={(event) => { event.preventDefault(); void run(() => declinarInvitacion(token, declinarPayload()), t.declined) }}>
+          <label>{t.reason} <span>({t.optional})</span><textarea rows={3} value={motivo} onChange={(event) => setMotivo(event.target.value)} placeholder={t.reasonPlaceholder} /></label>
+          <p className="evaluation-decline__suggest-heading">{t.suggestReplacement} <span>({t.optional})</span></p>
+          <label>{t.suggestedName}<input value={nombreSugerido} onChange={(event) => setNombreSugerido(event.target.value)} placeholder={t.suggestedNamePlaceholder} /></label>
+          <label>{t.suggestedEmail}<input type="email" value={correoSugerido} onChange={(event) => setCorreoSugerido(event.target.value)} placeholder={t.suggestedEmailPlaceholder} /></label>
+          <div><button className="evaluation-button evaluation-button--danger" disabled={working}>{t.confirmNotParticipate}</button><button type="button" className="evaluation-link" onClick={() => setDeclining(false)}>{t.cancel}</button></div>
+        </form>}
       </section>}
       {canEvaluate && activeMoment && <section className="evaluation-card"><div className="evaluation-card__heading"><div><p className="evaluation-eyebrow">{t.pendingEvaluation}</p><h2>{momentoLabel(activeMoment, language)}</h2></div>{session.documentoDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void download()}>{t.download}</button>}{session.rubricaDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void downloadRubrica()}>{t.downloadRubric}</button>}</div>
         {session.fechaSustentacion && <div className="evaluation-schedule"><strong>{t.defense}</strong> {formatDate(session.fechaSustentacion, language)} · {session.modalidadSustentacion}{session.lugarSustentacion ? ` · ${session.lugarSustentacion}` : ''}{session.enlaceSustentacion && <> · <a href={session.enlaceSustentacion} target="_blank" rel="noreferrer">{t.openLink}</a></>}</div>}
