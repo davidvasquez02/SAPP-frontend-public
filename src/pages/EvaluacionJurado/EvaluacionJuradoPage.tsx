@@ -12,6 +12,7 @@ import {
 import type { MomentoPendienteDto, SesionEvaluadorDto } from '../../api/evaluacionJuradoTypes'
 import { fileToBase64 } from '../../utils/fileToBase64'
 import { sha256Hex } from '../../utils/sha256'
+import { formatNombrePersona } from '../../shared/utils/formatNombrePersona'
 import './EvaluacionJuradoPage.css'
 
 interface Props { token: string }
@@ -125,6 +126,12 @@ const copy = {
 } as const
 
 const getLanguage = (session?: SesionEvaluadorDto | null): Language => session?.idioma?.toUpperCase() === 'EN' ? 'en' : 'es'
+
+const getSaludoJurado = (session?: SesionEvaluadorDto | null): string => {
+  const nombre = formatNombrePersona(session?.nombreJurado)
+  const tratamiento = session?.tratamientoJurado?.trim()
+  return tratamiento ? `${tratamiento} ${nombre}` : nombre
+}
 
 const formatDate = (value: string | null | undefined, language: Language) => value
   ? new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-CO', { dateStyle: 'long', timeStyle: value.includes('T') ? 'short' : undefined }).format(new Date(value))
@@ -319,7 +326,7 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
   return <div className="evaluation-page">
     <header className="evaluation-header"><img src="/brand/LOGO UIS_PNG.png" alt="Universidad Industrial de Santander" /><div><span>{t.publicPortal}</span><strong>{t.academicEvaluation}</strong></div></header>
     <main className="evaluation-content">
-      <section className="evaluation-welcome"><p className="evaluation-eyebrow">{t.personalInvitation}</p><h1>{t.hello}, {session.nombreJurado}</h1><p>{t.invited}</p></section>
+      <section className="evaluation-welcome"><p className="evaluation-eyebrow">{t.personalInvitation}</p><h1>{t.hello}, {getSaludoJurado(session)}</h1><p>{t.invited}</p></section>
       {error && <div className="evaluation-alert evaluation-alert--error" role="alert">{error}</div>}
       {notice && <div className="evaluation-alert evaluation-alert--success" role="status">{notice}</div>}
       <section className="evaluation-card evaluation-work"><div className="evaluation-card__heading"><div><p className="evaluation-eyebrow">{t.academicWork}</p><h2>{session.titulo || session.documentoNombre || t.documentToEvaluate}</h2></div><span className="evaluation-chip">{codigoLabel(session.estadoInvitacion, t.noStatus)}</span></div>

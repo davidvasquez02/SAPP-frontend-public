@@ -33,6 +33,7 @@ export interface MomentoPendienteDto {
 export interface SesionEvaluadorDto {
   juradoId?: number
   nombreJurado: string
+  tratamientoJurado?: string | null
   idioma?: string | null
   estadoInvitacion: string
   motivoDeclinacion?: string | null
