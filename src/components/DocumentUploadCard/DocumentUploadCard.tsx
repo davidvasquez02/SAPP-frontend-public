@@ -102,23 +102,9 @@ export const DocumentUploadCard = ({
     onSelectFile(item.id, file)
   }
 
-  return (
-    <article className="document-upload-card">
-      <header className="document-upload-card__header">
-        <div>
-          <h3 className="document-upload-card__title">{item.nombre}</h3>
-        </div>
-        <span
-          className={
-            item.obligatorio
-              ? 'document-upload-card__badge document-upload-card__badge--required'
-              : 'document-upload-card__badge document-upload-card__badge--optional'
-          }
-        >
-          {item.obligatorio ? 'OBLIGATORIO' : 'OPCIONAL'}
-        </span>
-      </header>
-
+  // La foto va al lado de la informacion, no debajo: asi la tarjeta no crece y no rompe la cuadricula.
+  const cuerpo = (
+    <>
       {item.descripcion ? (
         <p className="document-upload-card__description">{item.descripcion}</p>
       ) : null}
@@ -182,8 +168,10 @@ export const DocumentUploadCard = ({
       <p className="document-upload-card__formats">
         Formatos permitidos: {formatConfig.readableFormats}.
       </p>
+    </>
+  )
 
-      {previewAsImage ? (
+  const vistaPrevia = previewAsImage ? (
         <div className="document-upload-card__image-preview">
           {previewUrl ? (
             <img src={previewUrl} alt={`Vista previa de ${item.nombre}`} />
@@ -191,7 +179,34 @@ export const DocumentUploadCard = ({
             <span>Seleccione una foto para previsualizar.</span>
           )}
         </div>
-      ) : null}
+  ) : null
+
+  return (
+    <article className="document-upload-card">
+      <header className="document-upload-card__header">
+        <div>
+          <h3 className="document-upload-card__title">{item.nombre}</h3>
+        </div>
+        <span
+          className={
+            item.obligatorio
+              ? 'document-upload-card__badge document-upload-card__badge--required'
+              : 'document-upload-card__badge document-upload-card__badge--optional'
+          }
+        >
+          {item.obligatorio ? 'OBLIGATORIO' : 'OPCIONAL'}
+        </span>
+      </header>
+
+      {previewAsImage ? (
+        <div className="document-upload-card__photo-layout">
+          <div className="document-upload-card__photo-main">{cuerpo}</div>
+          {vistaPrevia}
+        </div>
+      ) : (
+        cuerpo
+      )}
+
 
 
       {item.status === 'REJECTED' && item.rejectionReason ? (

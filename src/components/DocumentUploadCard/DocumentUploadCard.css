@@ -202,22 +202,45 @@
   border: 1px dashed color-mix(in srgb, var(--outline), transparent 25%);
   border-radius: 14px;
   background: color-mix(in srgb, var(--surface), var(--outline) 8%);
-  padding: 0.75rem;
-  display: inline-flex;
+  padding: 0.4rem;
+  display: flex;
   align-items: center;
-  justify-content: flex-start;
-  justify-self: start;
-  max-width: 100%;
+  justify-content: center;
+  align-self: start;
+  width: 7.5rem;
+  min-height: 7.5rem;
+  box-sizing: border-box;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
+  text-align: center;
 }
 
 .document-upload-card__image-preview img {
   display: block;
   width: auto;
-  max-width: min(100%, 400px);
+  max-width: 100%;
   height: auto;
-  max-height: 240px;
+  max-height: 150px;
   object-fit: contain;
   border-radius: 10px;
+}
+
+/* Tarjeta de foto: la miniatura va a la derecha de la informacion para que la tarjeta mida lo mismo que las demas. */
+.document-upload-card__photo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+}
+
+.document-upload-card__photo-main {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .document-upload-card__photo-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
