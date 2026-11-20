@@ -20,6 +20,8 @@ export interface EvaluacionRegistradaDto {
   rubricaDisponible?: boolean
   rubricaNombreArchivo?: string | null
   fechaRegistro?: string | null
+  /** 1 = concepto original; 2 en adelante = emitidos tras las correcciones del estudiante. */
+  ronda?: number | null
 }
 
 export interface MomentoPendienteDto {
@@ -58,6 +60,8 @@ export interface SesionEvaluadorDto {
   puedeEvaluar: boolean
   momentosPendientes: Array<string | MomentoPendienteDto>
   evaluaciones: EvaluacionRegistradaDto[]
+  /** Mayor que 1 cuando el concepto pendiente es sobre las correcciones del estudiante. */
+  rondaConceptos?: number | null
   conceptos?: CatalogoEvaluacionDto[]
   resultados?: CatalogoEvaluacionDto[]
   catalogos?: {

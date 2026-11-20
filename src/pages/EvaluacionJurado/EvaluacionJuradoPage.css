@@ -73,3 +73,5 @@
   .evaluation-actions, .evaluation-actions .evaluation-button { width: 100%; }
   .evaluation-button--download { width: 100%; }
 }
+
+.evaluation-records article strong .evaluation-round { margin-left: .5rem; padding: .1rem .5rem; border-radius: 999px; background: #e3efd9; color: #397b12; font-size: .72rem; font-weight: 700; }

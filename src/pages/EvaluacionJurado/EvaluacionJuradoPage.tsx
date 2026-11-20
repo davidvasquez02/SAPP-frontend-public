@@ -63,6 +63,7 @@ type Language = 'es' | 'en'
 const copy = {
   es: {
     notProvided: 'No informada', registered: 'Registrada', documentConcept: 'Concepto sobre el documento',
+    newConcept: 'Nuevo concepto sobre las correcciones', newConceptHelp: 'El estudiante entregó las correcciones. Descarga la versión corregida y emite un nuevo concepto; tu concepto anterior se conserva.', afterCorrections: 'Tras las correcciones',
     defenseEvaluation: 'Evaluación de la sustentación', registeredEvaluation: 'Evaluación registrada',
     actionFailed: 'No fue posible completar la acción.', accepted: 'Has aceptado la invitación.',
     acceptFailed: 'No fue posible aceptar la invitación.', openFailed: 'No fue posible abrir el enlace.',
@@ -94,6 +95,7 @@ const copy = {
   },
   en: {
     notProvided: 'Not provided', registered: 'Recorded', documentConcept: 'Document assessment',
+    newConcept: 'New assessment of the revisions', newConceptHelp: 'The student has submitted the revisions. Download the revised version and submit a new assessment; your previous assessment is kept.', afterCorrections: 'After revisions',
     defenseEvaluation: 'Thesis defense evaluation', registeredEvaluation: 'Recorded evaluation',
     actionFailed: 'The action could not be completed.', accepted: 'You have accepted the invitation.',
     acceptFailed: 'The invitation could not be accepted.', openFailed: 'The link could not be opened.',
@@ -354,7 +356,8 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
           <div><button className="evaluation-button evaluation-button--danger" disabled={working}>{t.confirmNotParticipate}</button><button type="button" className="evaluation-link" onClick={() => setDeclining(false)}>{t.cancel}</button></div>
         </form>}
       </section>}
-      {canEvaluate && activeMoment && <section className="evaluation-card"><div className="evaluation-card__heading"><div><p className="evaluation-eyebrow">{t.pendingEvaluation}</p><h2>{momentoLabel(activeMoment, language)}</h2></div>{session.documentoDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void download()}>{t.download}</button>}{session.rubricaDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void downloadRubrica()}>{t.downloadRubric}</button>}</div>
+      {canEvaluate && activeMoment && <section className="evaluation-card"><div className="evaluation-card__heading"><div><p className="evaluation-eyebrow">{t.pendingEvaluation}</p><h2>{activeMoment === CONCEPTO_DOCUMENTO && (session.rondaConceptos ?? 1) > 1 ? t.newConcept : momentoLabel(activeMoment, language)}</h2></div>{session.documentoDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void download()}>{t.download}</button>}{session.rubricaDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void downloadRubrica()}>{t.downloadRubric}</button>}</div>
+        {activeMoment === CONCEPTO_DOCUMENTO && (session.rondaConceptos ?? 1) > 1 && <p className="evaluation-form__help">{t.newConceptHelp}</p>}
         {session.fechaSustentacion && <div className="evaluation-schedule"><strong>{t.defense}</strong> {formatDate(session.fechaSustentacion, language)} · {session.modalidadSustentacion}{session.lugarSustentacion ? ` · ${session.lugarSustentacion}` : ''}{session.enlaceSustentacion && <> · <a href={session.enlaceSustentacion} target="_blank" rel="noreferrer">{t.openLink}</a></>}</div>}
         <form className="evaluation-form" onSubmit={submitEvaluation}>{pendingMoments.length > 1 && <label>{t.moment}<select value={activeMoment} onChange={(event) => { setSelectedMoment(event.target.value); setSelection('') }}>{pendingMoments.map((item) => <option key={item} value={item}>{momentoLabel(item, language)}</option>)}</select></label>}
           {numeric ? <label>{t.grade}<input type="text" inputMode="decimal" value={nota} onChange={(event) => { setNota(event.target.value); setEvaluationError(null) }} aria-describedby="evaluation-grade-help evaluation-form-error" required /><small id="evaluation-grade-help">{t.gradeHelp}</small></label> : options.length > 0 ? <fieldset className="evaluation-concepts" aria-describedby="evaluation-save-help"><legend>{activeMoment === CONCEPTO_DOCUMENTO ? t.concept : t.result}</legend>{options.map((item) => <label key={item.codigo} className={selection === item.codigo ? 'evaluation-concept evaluation-concept--selected' : 'evaluation-concept'}><input type="radio" name="concepto" value={item.codigo} checked={selection === item.codigo} onChange={(event) => { setSelection(event.target.value); setEvaluationError(null) }} required /><span><strong>{item.nombre}</strong>{item.descripcion && <small>{item.descripcion}</small>}</span></label>)}</fieldset> : <p className="evaluation-alert evaluation-alert--error">{t.noOptions}</p>}
@@ -366,7 +369,7 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
         const calificacion = item.conceptoNombre ?? item.resultadoNombre ?? item.conceptoCodigo
           ?? item.resultadoCodigo ?? item.concepto ?? item.resultado
         return <article key={item.id ?? `${momento ?? 'evaluacion'}-${index}`}>
-          <strong>{item.momentoNombre || momentoLabel(momento, language)}</strong>
+          <strong>{item.momentoNombre || momentoLabel(momento, language)}{(item.ronda ?? 1) > 1 && momento === CONCEPTO_DOCUMENTO && <small className="evaluation-round">{t.afterCorrections}</small>}</strong>
           <span>{calificacion ? codigoLabel(calificacion) : item.nota != null ? `${t.gradePrefix}: ${item.nota}` : t.registered}</span>
           {item.observaciones && <p>{item.observaciones}</p>}
           {item.fechaRegistro && <time dateTime={item.fechaRegistro}>{t.registeredOn} {formatDate(item.fechaRegistro, language)}</time>}
