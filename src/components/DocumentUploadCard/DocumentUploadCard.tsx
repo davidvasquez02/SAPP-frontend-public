@@ -131,7 +131,7 @@ export const DocumentUploadCard = ({
             onChange={handleChange}
             disabled={disabled}
           />
-          <span>{previewAsImage ? 'Seleccionar foto' : 'Seleccionar archivo'}</span>
+          <span>{previewAsImage ? 'Seleccionar foto' : 'Seleccionar archivo'} (máx. 5 MB)</span>
         </label>
         {item.selectedFile && onRemoveFile ? (
           <button
