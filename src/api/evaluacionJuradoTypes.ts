@@ -19,6 +19,7 @@ export interface EvaluacionRegistradaDto {
   observaciones?: string | null
   rubricaDisponible?: boolean
   rubricaNombreArchivo?: string | null
+  correccionesNombreArchivo?: string | null
   fechaRegistro?: string | null
   /** 1 = concepto original; 2 en adelante = emitidos tras las correcciones del estudiante. */
   ronda?: number | null
@@ -51,6 +52,7 @@ export interface SesionEvaluadorDto {
   documentoId?: number | null
   documentoNombre?: string | null
   documentoDisponible: boolean
+  cartaRespuestasNombre?: string | null
   rubricaDisponible?: boolean
   fechaSustentacion?: string | null
   modalidadSustentacion?: string | null
@@ -83,9 +85,10 @@ export interface RegistrarEvaluacionPayload {
   resultadoCodigo: string | null
   nota: number | null
   observaciones: string | null
-  rubricaContenidoBase64: string
-  rubricaMimeType: string
-  rubricaTamanoBytes: number
-  rubricaChecksum: string
-  rubricaNombreArchivo: string
+  rubricaContenidoBase64?: string
+  rubricaMimeType?: string
+  rubricaTamanoBytes?: number
+  rubricaChecksum?: string
+  rubricaNombreArchivo?: string
+  archivoCorrecciones?: Pick<DocumentoEvaluacionDto, 'nombreArchivo' | 'mimeType' | 'contenidoBase64'>
 }

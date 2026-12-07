@@ -38,6 +38,9 @@ export const declinarInvitacion = async (token: string, payload: DeclinarInvitac
 export const descargarDocumentoEvaluacion = async (token: string) =>
   (await httpGet<ApiResponse<DocumentoEvaluacionDto>>(route(token, '/documento'), { auth: false })).data
 
+export const descargarCartaRespuestas = async (token: string) =>
+  (await httpGet<ApiResponse<DocumentoEvaluacionDto>>(route(token, '/carta-respuestas'), { auth: false })).data
+
 export const descargarRubricaEvaluacion = async (token: string) =>
   (await httpGet<ApiResponse<DocumentoEvaluacionDto>>(route(token, '/rubrica'), { auth: false })).data
 

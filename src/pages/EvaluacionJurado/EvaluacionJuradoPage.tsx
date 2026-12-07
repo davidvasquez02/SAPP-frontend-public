@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import {
   aceptarInvitacion,
   declinarInvitacion,
+  descargarCartaRespuestas,
   descargarDocumentoEvaluacion,
   descargarRubricaDeEvaluacion,
   descargarRubricaEvaluacion,
@@ -18,6 +19,7 @@ import './EvaluacionJuradoPage.css'
 interface Props { token: string }
 
 const CONCEPTO_DOCUMENTO = 'CONCEPTO_DOCUMENTO'
+const MAX_PDF_BYTES = 5 * 1024 * 1024
 const CONCEPTOS_CON_OBSERVACION_OBLIGATORIA = new Set([
   'FAVORABLE_CON_OBSERVACIONES',
   'DESFAVORABLE',
@@ -82,9 +84,12 @@ const copy = {
     suggestedEmail: 'Correo sugerido', suggestedNamePlaceholder: 'Nombre completo',
     suggestedEmailPlaceholder: 'correo@ejemplo.com', confirmParticipate: 'Confirmar que participaré',
     confirmNotParticipate: 'Confirmar que no participaré', cancel: 'Cancelar', pendingEvaluation: 'Evaluación pendiente',
-    download: 'Descargar documento', downloadRubric: 'Descargar rúbrica de evaluación', downloadRubricFailed: 'No fue posible descargar la rúbrica de evaluación.',
+    download: 'Descargar documento', downloadCorrected: 'Descargar documento corregido',
+    downloadLetter: 'Descargar carta de respuestas a las observaciones', downloadLetterFailed: 'No fue posible descargar la carta de respuestas.', downloadRubric: 'Descargar rúbrica de evaluación', downloadRubricFailed: 'No fue posible descargar la rúbrica de evaluación.',
     rubricLabel: 'Rúbrica diligenciada', rubricHelp: 'Sube la rúbrica de evaluación en PDF, ya diligenciada (máx. 5 MB).',
-    rubricRequired: 'Debes adjuntar la rúbrica de evaluación diligenciada.', rubricInvalidType: 'El archivo debe ser un PDF.',
+    rubricRequired: 'Debes adjuntar la rúbrica diligenciada de la sustentación.', pdfInvalidType: 'El archivo debe ser un PDF.',
+    correctionsLabel: 'PDF de correcciones', correctionsHelp: 'Adjunta comentarios o recomendaciones en PDF (máx. 5 MB).',
+    pdfTooLarge: 'El archivo supera el tamaño máximo permitido de 5 MB.',
     defense: 'Sustentación:', openLink: 'Abrir enlace', moment: 'Momento', grade: 'Nota (0 a 5)',
     gradeHelp: 'Ingresa un valor entre 0 y 5, con máximo dos decimales.', concept: 'Concepto', result: 'Resultado',
     noOptions: 'No se recibieron las opciones de calificación. Actualiza la página o contacta al coordinador.',
@@ -114,9 +119,12 @@ const copy = {
     suggestedEmail: 'Suggested email', suggestedNamePlaceholder: 'Full name',
     suggestedEmailPlaceholder: 'email@example.com', confirmParticipate: 'Confirm my participation',
     confirmNotParticipate: 'Confirm that I cannot participate', cancel: 'Cancel', pendingEvaluation: 'Pending evaluation',
-    download: 'Download document', downloadRubric: 'Download evaluation rubric', downloadRubricFailed: 'The evaluation rubric could not be downloaded.',
+    download: 'Download document', downloadCorrected: 'Download revised document',
+    downloadLetter: 'Download response letter', downloadLetterFailed: 'The response letter could not be downloaded.', downloadRubric: 'Download evaluation rubric', downloadRubricFailed: 'The evaluation rubric could not be downloaded.',
     rubricLabel: 'Completed rubric', rubricHelp: 'Upload the evaluation rubric as a PDF, already filled in (max. 5 MB).',
-    rubricRequired: 'You must attach the completed evaluation rubric.', rubricInvalidType: 'The file must be a PDF.',
+    rubricRequired: 'You must attach the completed defense rubric.', pdfInvalidType: 'The file must be a PDF.',
+    correctionsLabel: 'Corrections PDF', correctionsHelp: 'Attach comments or recommendations as a PDF (max. 5 MB).',
+    pdfTooLarge: 'The file exceeds the 5 MB limit.',
     defense: 'Thesis defense:', openLink: 'Open link', moment: 'Stage', grade: 'Grade (0 to 5)',
     gradeHelp: 'Enter a value from 0 to 5, with up to two decimal places.', concept: 'Assessment', result: 'Result',
     noOptions: 'No rating options were received. Refresh the page or contact the coordinator.',
@@ -188,7 +196,9 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
   const [nota, setNota] = useState('')
   const [observaciones, setObservaciones] = useState('')
   const [rubricaFile, setRubricaFile] = useState<File | null>(null)
+  const [correccionesFile, setCorreccionesFile] = useState<File | null>(null)
   const rubricaInputRef = useRef<HTMLInputElement>(null)
+  const correccionesInputRef = useRef<HTMLInputElement>(null)
   const language = getLanguage(session)
   const t = copy[language]
 
@@ -252,17 +262,30 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
   }
 
   const download = () => downloadFile(() => descargarDocumentoEvaluacion(token), t.downloadFailed)
+  const downloadLetter = () => downloadFile(() => descargarCartaRespuestas(token), t.downloadLetterFailed)
   const downloadRubrica = () => downloadFile(() => descargarRubricaEvaluacion(token), t.downloadRubricFailed)
   const downloadRubricaDeEvaluacion = (evaluacionId: number) =>
     downloadFile(() => descargarRubricaDeEvaluacion(token, evaluacionId), t.downloadRubricFailed)
 
-  const handleRubricaChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handlePdfChange = (event: ChangeEvent<HTMLInputElement>, setFile: (file: File | null) => void) => {
     const file = event.target.files?.[0] ?? null
-    if (file && file.type !== 'application/pdf') {
-      setEvaluationError(t.rubricInvalidType); event.target.value = ''; setRubricaFile(null)
+    const invalidType = file && (file.type ? file.type !== 'application/pdf' : !/\.pdf$/i.test(file.name))
+    const tooLarge = file && file.size > MAX_PDF_BYTES
+    if (invalidType || tooLarge) {
+      setEvaluationError(invalidType ? t.pdfInvalidType : t.pdfTooLarge)
+      event.target.value = ''
+      setFile(null)
       return
     }
-    setEvaluationError(null); setRubricaFile(file)
+    setEvaluationError(null)
+    setFile(file)
+  }
+
+  const clearAttachments = () => {
+    setRubricaFile(null)
+    setCorreccionesFile(null)
+    if (rubricaInputRef.current) rubricaInputRef.current.value = ''
+    if (correccionesInputRef.current) correccionesInputRef.current.value = ''
   }
 
   const submitEvaluation = (event: FormEvent) => {
@@ -284,26 +307,30 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
     if (numeric && !isValidGrade(nota)) { setEvaluationError(t.invalidGrade); return }
     if (!numeric && options.length && !selection) { setEvaluationError(t.selectGrade); return }
     if (observacionesRequeridas && !observaciones.trim()) { setEvaluationError(t.observationsRequired); return }
-    if (!rubricaFile) { setEvaluationError(t.rubricRequired); return }
-    const file = rubricaFile
+    if (moment !== CONCEPTO_DOCUMENTO && !rubricaFile) { setEvaluationError(t.rubricRequired); return }
     void run(async () => {
-      const buffer = await file.arrayBuffer()
-      const rubricaContenidoBase64 = await fileToBase64(file)
-      const rubricaChecksum = await sha256Hex(buffer)
+      const rubrica = rubricaFile ? {
+        rubricaContenidoBase64: await fileToBase64(rubricaFile),
+        rubricaMimeType: 'application/pdf',
+        rubricaTamanoBytes: rubricaFile.size,
+        rubricaChecksum: await sha256Hex(await rubricaFile.arrayBuffer()),
+        rubricaNombreArchivo: rubricaFile.name,
+      } : undefined
+      const archivoCorrecciones = moment === CONCEPTO_DOCUMENTO && correccionesFile ? {
+        nombreArchivo: correccionesFile.name,
+        mimeType: 'application/pdf',
+        contenidoBase64: await fileToBase64(correccionesFile),
+      } : undefined
       const updated = await registrarEvaluacion(token, {
         momentoCodigo: moment,
         conceptoCodigo: moment === CONCEPTO_DOCUMENTO ? selection : null,
         resultadoCodigo: !numeric && moment === 'SUSTENTACION' ? selection : null,
         nota: numeric ? Number(nota.replace(',', '.')) : null,
         observaciones: observaciones.trim() || null,
-        rubricaContenidoBase64,
-        rubricaMimeType: file.type,
-        rubricaTamanoBytes: file.size,
-        rubricaChecksum,
-        rubricaNombreArchivo: file.name,
+        ...rubrica,
+        archivoCorrecciones,
       })
-      setRubricaFile(null)
-      if (rubricaInputRef.current) rubricaInputRef.current.value = ''
+      clearAttachments()
       return updated
     }, t.saved)
   }
@@ -323,6 +350,7 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
     : getResultados(session, language)
   const observacionesRequeridas = activeMoment === CONCEPTO_DOCUMENTO
     && CONCEPTOS_CON_OBSERVACION_OBLIGATORIA.has(selection)
+  const isCorrection = activeMoment === CONCEPTO_DOCUMENTO && (session.rondaConceptos ?? 1) > 1
   const usesConfirmableInvitationResponse = requestedAction === 'declinar'
 
   return <div className="evaluation-page">
@@ -356,13 +384,45 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
           <div><button className="evaluation-button evaluation-button--danger" disabled={working}>{t.confirmNotParticipate}</button><button type="button" className="evaluation-link" onClick={() => setDeclining(false)}>{t.cancel}</button></div>
         </form>}
       </section>}
-      {canEvaluate && activeMoment && <section className="evaluation-card"><div className="evaluation-card__heading"><div><p className="evaluation-eyebrow">{t.pendingEvaluation}</p><h2>{activeMoment === CONCEPTO_DOCUMENTO && (session.rondaConceptos ?? 1) > 1 ? t.newConcept : momentoLabel(activeMoment, language)}</h2></div>{session.documentoDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void download()}>{t.download}</button>}{session.rubricaDisponible && <button className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void downloadRubrica()}>{t.downloadRubric}</button>}</div>
-        {activeMoment === CONCEPTO_DOCUMENTO && (session.rondaConceptos ?? 1) > 1 && <p className="evaluation-form__help">{t.newConceptHelp}</p>}
+      {canEvaluate && activeMoment && <section className="evaluation-card">
+        <div className="evaluation-card__heading">
+          <div>
+            <p className="evaluation-eyebrow">{t.pendingEvaluation}</p>
+            <h2>{isCorrection ? t.newConcept : momentoLabel(activeMoment, language)}</h2>
+          </div>
+        </div>
+        {isCorrection && <p className="evaluation-form__help">{t.newConceptHelp}</p>}
+        {(session.documentoDisponible || (isCorrection && session.cartaRespuestasNombre) || session.rubricaDisponible) &&
+          <div className="evaluation-actions">
+            {session.documentoDisponible && <button type="button" className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void download()}>{isCorrection ? t.downloadCorrected : t.download}</button>}
+            {isCorrection && session.cartaRespuestasNombre && <button type="button" className="evaluation-button evaluation-button--download" title={session.cartaRespuestasNombre} disabled={working} onClick={() => void downloadLetter()}>{t.downloadLetter}</button>}
+            {session.rubricaDisponible && <button type="button" className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void downloadRubrica()}>{t.downloadRubric}</button>}
+          </div>}
         {session.fechaSustentacion && <div className="evaluation-schedule"><strong>{t.defense}</strong> {formatDate(session.fechaSustentacion, language)} · {session.modalidadSustentacion}{session.lugarSustentacion ? ` · ${session.lugarSustentacion}` : ''}{session.enlaceSustentacion && <> · <a href={session.enlaceSustentacion} target="_blank" rel="noreferrer">{t.openLink}</a></>}</div>}
-        <form className="evaluation-form" onSubmit={submitEvaluation}>{pendingMoments.length > 1 && <label>{t.moment}<select value={activeMoment} onChange={(event) => { setSelectedMoment(event.target.value); setSelection('') }}>{pendingMoments.map((item) => <option key={item} value={item}>{momentoLabel(item, language)}</option>)}</select></label>}
+        <form className="evaluation-form" onSubmit={submitEvaluation}>{pendingMoments.length > 1 && <label>{t.moment}<select value={activeMoment} onChange={(event) => { setSelectedMoment(event.target.value); setSelection(''); setEvaluationError(null); clearAttachments() }}>{pendingMoments.map((item) => <option key={item} value={item}>{momentoLabel(item, language)}</option>)}</select></label>}
           {numeric ? <label>{t.grade}<input type="text" inputMode="decimal" value={nota} onChange={(event) => { setNota(event.target.value); setEvaluationError(null) }} aria-describedby="evaluation-grade-help evaluation-form-error" required /><small id="evaluation-grade-help">{t.gradeHelp}</small></label> : options.length > 0 ? <fieldset className="evaluation-concepts" aria-describedby="evaluation-save-help"><legend>{activeMoment === CONCEPTO_DOCUMENTO ? t.concept : t.result}</legend>{options.map((item) => <label key={item.codigo} className={selection === item.codigo ? 'evaluation-concept evaluation-concept--selected' : 'evaluation-concept'}><input type="radio" name="concepto" value={item.codigo} checked={selection === item.codigo} onChange={(event) => { setSelection(event.target.value); setEvaluationError(null) }} required /><span><strong>{item.nombre}</strong>{item.descripcion && <small>{item.descripcion}</small>}</span></label>)}</fieldset> : <p className="evaluation-alert evaluation-alert--error">{t.noOptions}</p>}
           {!numeric && options.length > 0 && <p id="evaluation-save-help" className="evaluation-form__help">{t.selectionHelp}</p>}
-          <label>{t.observations} <span>({observacionesRequeridas ? t.required : t.optional})</span><textarea rows={5} value={observaciones} onChange={(event) => { setObservaciones(event.target.value); setEvaluationError(null) }} required={observacionesRequeridas} /></label><label>{t.rubricLabel}<input ref={rubricaInputRef} type="file" data-lang={language} accept="application/pdf,.pdf" onChange={handleRubricaChange} required /><small>{t.rubricHelp}</small></label>{evaluationError && <div id="evaluation-form-error" className="evaluation-alert evaluation-alert--error" role="alert">{evaluationError}</div>}<button type="submit" className="evaluation-button evaluation-button--primary" disabled={working || (!numeric && options.length === 0)}>{t.save}</button></form>
+          <label>
+            {t.observations} <span>({observacionesRequeridas ? t.required : t.optional})</span>
+            <textarea rows={5} value={observaciones} onChange={(event) => { setObservaciones(event.target.value); setEvaluationError(null) }} required={observacionesRequeridas} />
+          </label>
+          <label>
+            {t.rubricLabel} <span>({activeMoment === CONCEPTO_DOCUMENTO ? t.optional : t.required})</span>
+            <input ref={rubricaInputRef} type="file" data-lang={language} accept="application/pdf,.pdf"
+              onChange={(event) => handlePdfChange(event, setRubricaFile)} required={activeMoment !== CONCEPTO_DOCUMENTO} />
+            <small>{t.rubricHelp}</small>
+          </label>
+          {activeMoment === CONCEPTO_DOCUMENTO && (
+            <label>
+              {t.correctionsLabel} <span>({t.optional})</span>
+              <input ref={correccionesInputRef} type="file" data-lang={language} accept="application/pdf,.pdf"
+                onChange={(event) => handlePdfChange(event, setCorreccionesFile)} />
+              <small>{t.correctionsHelp}</small>
+            </label>
+          )}
+          {evaluationError && <div id="evaluation-form-error" className="evaluation-alert evaluation-alert--error" role="alert">{evaluationError}</div>}
+          <button type="submit" className="evaluation-button evaluation-button--primary" disabled={working || (!numeric && options.length === 0)}>{t.save}</button>
+        </form>
       </section>}
       {session.evaluaciones?.length > 0 && <section className="evaluation-card"><h2>{t.savedEvaluations}</h2><div className="evaluation-records">{session.evaluaciones.map((item, index) => {
         const momento = item.momentoCodigo ?? item.momento
@@ -372,6 +432,7 @@ const EvaluacionJuradoPage = ({ token }: Props) => {
           <strong>{item.momentoNombre || momentoLabel(momento, language)}{(item.ronda ?? 1) > 1 && momento === CONCEPTO_DOCUMENTO && <small className="evaluation-round">{t.afterCorrections}</small>}</strong>
           <span>{calificacion ? codigoLabel(calificacion) : item.nota != null ? `${t.gradePrefix}: ${item.nota}` : t.registered}</span>
           {item.observaciones && <p>{item.observaciones}</p>}
+          {item.correccionesNombreArchivo && <p>{t.correctionsLabel}: {item.correccionesNombreArchivo}</p>}
           {item.fechaRegistro && <time dateTime={item.fechaRegistro}>{t.registeredOn} {formatDate(item.fechaRegistro, language)}</time>}
           {item.rubricaDisponible && item.id != null && <button type="button" className="evaluation-button evaluation-button--download" disabled={working} onClick={() => void downloadRubricaDeEvaluacion(item.id as number)}>{t.downloadRubric}</button>}
         </article>
